@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>剑网3奇遇前置查询表</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","微软雅黑","PingFang SC",sans-serif;background:#1a1a2e;color:#e0e0e0;min-height:100vh}
+.header{background:linear-gradient(135deg,#16213e,#0f3460);padding:30px 20px;text-align:center;border-bottom:3px solid #e94560;box-shadow:0 4px 15px rgba(233,69,96,0.3)}
+.header h1{font-size:2.2em;color:#fff;text-shadow:0 0 20px rgba(233,69,96,0.5);letter-spacing:4px}
+.header p{color:#a0a0c0;margin-top:8px;font-size:0.95em}
+.search-box{max-width:700px;margin:25px auto;padding:0 20px;position:relative}
+.search-box input{width:100%;padding:14px 20px 14px 50px;font-size:1.1em;border:2px solid #0f3460;border-radius:50px;background:#16213e;color:#fff;outline:none;transition:all .3s}
+.search-box input:focus{border-color:#e94560;box-shadow:0 0 20px rgba(233,69,96,0.3)}
+.search-box::before{content:"🔍";position:absolute;left:38px;top:50%;transform:translateY(-50%);font-size:1.3em}
+.stats{text-align:center;padding:10px;color:#a0a0c0;font-size:0.9em}
+.stats span{color:#e94560;font-weight:bold}
+.container{max-width:1200px;margin:0 auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
+.card{background:#16213e;border-radius:16px;padding:22px;border:1px solid #0f3460;transition:all .3s;cursor:pointer;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-4px);box-shadow:0 8px 25px rgba(233,69,96,0.2);border-color:#e94560}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#e94560,#f5a623,#e94560)}
+.card.hidden{display:none}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-title{font-size:1.25em;color:#fff;font-weight:bold}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.75em;font-weight:bold}
+.badge-普通{background:#2d5f2d;color:#8aff8a}
+.badge-大奇遇{background:#5f4d2d;color:#ffd700}
+.badge-绝世{background:#5f2d2d;color:#ff6b6b}
+.badge-阵营{background:#2d3d5f;color:#6ba3ff}
+.prerequisites{margin-top:10px}
+.prereq-item{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.92em;line-height:1.5}
+.prereq-item:last-child{border:none}
+.icon{flex-shrink:0;width:22px;text-align:center}
+.label{color:#a0a0c0;min-width:60px}
+.value{color:#e0e0e0}
+.card-detail{display:none;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08)}
+.card-detail.show{display:block}
+.rewards{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.reward-tag{background:rgba(233,69,96,0.15);color:#ff9a9e;padding:4px 12px;border-radius:12px;font-size:0.85em;border:1px solid rgba(233,69,96,0.3)}
+.trigger{margin-top:10px;color:#ffd700;font-size:0.9em}
+.trigger .label{color:#ffd700}
+.cd-info{color:#6ba3ff;font-size:0.88em;margin-top:6px}
+.expand-hint{text-align:center;color:#a0a0c0;font-size:0.8em;margin-top:6px;opacity:0.6}
+.card:hover .expand-hint{opacity:1}
+.no-result{text-align:center;padding:60px 20px;color:#a0a0c0;font-size:1.2em}
+.no-result .emoji{font-size:3em;margin-bottom:15px}
+.filter-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 20px 0}
+.filter-btn{padding:6px 16px;border-radius:20px;border:1px solid #0f3460;background:transparent;color:#a0a0c0;cursor:pointer;font-size:0.9em;transition:all .2s}
+.filter-btn:hover,.filter-btn.active{background:#e94560;color:#fff;border-color:#e94560}
+.section{margin-bottom:30px}
+.section-title{font-size:1.3em;color:#e94560;margin-bottom:15px;padding-left:12px;border-left:4px solid #e94560}
+.tip-box{background:rgba(233,69,96,0.1);border:1px solid rgba(233,69,96,0.3);border-radius:12px;padding:15px 20px;margin:20px auto;max-width:700px}
+.tip-box h3{color:#e94560;margin-bottom:8px}
+.tip-box p{font-size:0.92em;line-height:1.6;color:#c0c0d0}
+</style>
+</head>
+<body>
+<div class="header">
+<h1>⚔️ 剑网3奇遇前置查询表</h1>
+<p>点击卡片展开详情 · 支持搜索奇遇名称、前置条件、奖励</p>
+</div>
+<div class="search-box">
+<input type="text" id="searchInput" placeholder="输入奇遇名称、前置条件或关键词搜索...">
+</div>
+<div class="filter-bar">
+<button class="filter-btn active" data-filter="all">全部</button>
+<button class="filter-btn" data-filter="绝世">绝世</button>
+<button class="filter-btn" data-filter="大奇遇">大奇遇</button>
+<button class="filter-btn" data-filter="阵营">阵营</button>
+<button class="filter-btn" data-filter="普通">普通</button>
+</div>
+<div class="stats">共收录 <span id="totalCount">0</span> 个奇遇</div>
+<div class="container">
+<div class="cards" id="cardContainer"></div>
+</div>
+<div class="tip-box">
+<h3>💡 提示</h3>
+<p>奇遇数据来源于玩家社区总结（3DM、游侠网、17173等），非官方数据。部分奇遇前置条件存在争议，仅供参考。新版本可能有更新，建议结合官方公告确认。</p>
+</div>
+<script>
+const DATA=[
+{name:"三山四海",type:"绝世",prereqs:[
+{icon:"📦",label:"声望",value:"觅宝会声望敬重（约800铲挖宝）"},
+{icon:"⛏️",label:"成就",value:"挖宝千次成就（建议）"},
+{icon:"📿",label:"挂件",value:"至少2个挖宝挂件"},
+{icon:"🛡️",label:"装备",value:"挖宝套4件+武器附魔"},
+{icon:"🕳️",label:"藏宝洞",value:"必须自己挖的洞，自己当队长"}
+],trigger:"打通自己挖的藏宝洞，击杀BOSS后有概率触发。也可通过每周公共周常触发。",cd:"14天（内置CD）",rewards:["腰部挂件·泥人丢丢","交互动作·举高高","披风·漆夜栽火莲","跟宠·葫芦"]},
+{name:"三尺青锋",type:"绝世",prereqs:[
+{icon:"📊",label:"资历",value:"3万以上（推荐）"},
+{icon:"🔩",label:"90小铁",value:"200块以上（必须）"},
+{icon:"🔩",label:"其他小铁",value:"70+80级小铁300+，总数600为佳"},
+{icon:"📝",label:"大战",value:"完成大战或路过大战牌子"}
+],trigger:"完成大战后，公告牌旁出现藏剑老者「叶泊秋」刷屏喊话，点击对话触发。",cd:"15-30天（内置CD）",rewards:["刻铭90CW","刻铭腰挂·枫之华"]},
+{name:"塞外宝驹",type:"大奇遇",prereqs:[
+{icon:"🐴",label:"成就",value:"套马训马系列成就全部完成"}
+],trigger:"95茶馆总任务 或 阴山事件（晚8点开始，给小七交马奶触发）",cd:"14天",rewards:["坐骑·雷首飞电","阴山拍卖贵宾卡（一次性）"]},
+{name:"黑白路",type:"阵营",prereqs:[
+{icon:"⚔️",label:"阵营声望",value:"尊敬以上"},
+{icon:"🏆",label:"战阶成就",value:"完成「傲意战魂·第十四阶」成就"},
+{icon:"⚔️",label:"战场50胜",value:"所有6个战场各50胜（不含雪原）"},
+{icon:"💀",label:"阵营BOSS",value:"至少击败3个敌对阵营BOSS"}
+],trigger:"跑商交任务时触发（浩气/恶人均可）",cd:"无CD",rewards:["挂件·霜水明霄（浩气）/ 西极烈日（恶人）"]},
+{name:"生死判",type:"阵营",prereqs:[
+{icon:"⚔️",label:"阵营声望",value:"尊敬以上（历史战阶7）"}
+],trigger:"跑商交跑商任务时触发，野外/攻防击杀敌对阵营玩家也可能触发",cd:"无CD（纯看脸）",rewards:["称号·生死判官","腰部挂件·景光"]},
+{name:"护佑苍生",type:"大奇遇",prereqs:[
+{icon:"🛡️",label:"镖师",value:"镖师等级5级（满级）"},
+{icon:"📜",label:"成就",value:"完成「兼爱非攻」成就"},
+{icon:"📢",label:"声望",value:"镖局联盟声望尊敬（加分项）"},
+{icon:"📊",label:"资历",value:"3万以上（加分项）"}
+],trigger:"护镖时，雇主完成跑商任务上交时概率触发。CD为7天，达标后可无限护镖尝试。",cd:"7天",rewards:["特效腰部挂件·诛邪穿云箭"]},
+{name:"虎啸山林",type:"大奇遇",prereqs:[
+{icon:"💀",label:"绿林",value:"开启绿林身份"},
+{icon:"📜",label:"成就",value:"完成「万军取将」「一网打尽」绿林成就"},
+{icon:"📊",label:"资历",value:"3万以上"}
+],trigger:"在雇主有4层护镖BUFF下击杀雇主",cd:"7天",rewards:["坐骑·乌鬃踏焰驹"]},
+{name:"少年行",type:"大奇遇",prereqs:[
+{icon:"🤝",label:"师徒值",value:"1000以上"},
+{icon:"📜",label:"成就",value:"100协助成就"}
+],trigger:"交大战任务 / 交门派日常 / 徒弟出师 / 徒弟完成日常点赞",cd:"0.5-24小时",rewards:["腰部挂件·无无的折扇","跟宠·纠纠"]},
+{name:"茶馆奇缘",type:"大奇遇",prereqs:[
+{icon:"💰",label:"金币",value:"身上携带超过20万金（越多越好）"}
+],trigger:"做90级茶馆任务，每个任务都有几率触发。建议晚上9-10点做。",cd:"0.5-24小时（每天1个CD）",rewards:["腰部挂件·长相忆"]},
+{name:"天涯无归",type:"大奇遇",prereqs:[
+{icon:"🐾",label:"宠物分",value:"3500分以上"}
+],trigger:"交95茶馆总任务（完成10个），8小时左右概率较高",cd:"0.5-24小时（7小时CD）",rewards:["跟宠·煌煌"]},
+{name:"乱世舞姬",type:"大奇遇",prereqs:[
+{icon:"🎭",label:"艺人",value:"艺人等级5级"}
+],trigger:"开启艺人界面后按动作触发 / 收摊触发（概率更高）",cd:"7天",rewards:["舞蹈动作·上元舞·庆云"]},
+{name:"清风捕王",type:"大奇遇",prereqs:[
+{icon:"👮",label:"捕快",value:"完成捕快系列任务，开启捕快身份"}
+],trigger:"有捕快面具BUFF时抓杀气超过100-200的人进监狱，或在周一/周三大跑商时触发",cd:"7天",rewards:["外观·夜斩白清风","跟宠·白羽擂主","称号·捕神"]},
+{name:"扶摇九天",type:"大奇遇",prereqs:[
+{icon:"📊",label:"资历",value:"2万以上"}
+],trigger:"梅花桩活动42秒内点完，一般周二/五/日维护后开启",cd:"无CD（活动时间限制）",rewards:["特效称号·金影绝风"]},
+{name:"雪山恩仇",type:"大奇遇",prereqs:[
+{icon:"📜",label:"成就",value:"完成「乐善好施」成就"}
+],trigger:"传功（攻方）",cd:"无CD",rewards:["本门派白色品质武器一把（外观唯一，需自行拓印）"]},
+{name:"平生心愿",type:"普通",prereqs:[
+{icon:"✅",label:"无前置",value:"无任何前置条件"}
+],trigger:"抄书过程中 / 读碑铭时触发。无世界公告，记入奇遇书。",cd:"无CD",rewards:["称号·知书","监本印文×800（不占周上限）"]},
+{name:"阴阳两界",type:"大奇遇",prereqs:[
+{icon:"📊",label:"资历",value:"3万以上（实测最低3.1万）"},
+{icon:"📜",label:"成就",value:"完成「日行一善」「忆红颜」成就"},
+{icon:"💀",label:"死亡方式",value:"除副本/竞技场/战场外死亡（最常见：摔死）"},
+{icon:"👕",label:"装备",value:"必须穿装备，不穿不会触发"}
+],trigger:"穿装备后在野外/主城摔死触发概率最高。先用茗伊插件查CD是否刷新。死后勾魂使者追杀，需找杨宁魂魄完成任务链（洛道找战马巴陵、铠甲、兵器）",cd:"15天（服务器级CD，用茗伊查）",rewards:["坐骑·霸红尘","背部挂件·阴阳剑"]},
+{name:"炼狱厨神",type:"大奇遇",prereqs:[
+{icon:"🍳",label:"烹饪",value:"烹饪等级100（满级，无需专精）"},
+{icon:"📊",label:"资历",value:"3万以上"}
+],trigger:"试炼秘境摸BOSS尸体",cd:"无CD",rewards:["称号·炼狱厨神","食谱·炼狱水煮鱼（+1命中+1.5无双持续2H）"]},
+{name:"惜往日",type:"大奇遇",prereqs:[
+{icon:"📊",label:"资历",value:"2万6千以上"}
+],trigger:"双人同骑（同骑携游坐骑）/ 师徒活动 / 传功 / 宴席 / 好感度道具 / 美人图画",cd:"无CD",rewards:["互动动作·惜往日（摸头杀）"]},
+{name:"故园风雨",type:"普通",prereqs:[
+{icon:"📊",label:"资历",value:"1万以上"},
+{icon:"📜",label:"成就",value:"完成「天衣华服!一」成就"}
+],trigger:"宠物奇缘相关",cd:"无CD",rewards:["跟宠·悦月"]},
+{name:"韶华故",type:"普通",prereqs:[
+{icon:"✅",label:"无前置",value:"无任何前置条件"}
+],trigger:"随机触发",cd:"无CD",rewards:["老白发同模黑发·朝暮间"]},
+{name:"入蛟宫",type:"大奇遇",prereqs:[
+{icon:"📜",label:"前置任务",value:"世外蓬莱百战无伤灭/豪、25人英雄武狱黑牢全胜、鸿鹄之志百溪、剑侠录百溪、奉天证道百战无伤等"}
+],trigger:"击败任意25人主流本前5个BOSS / 大战·浪客行·百战·吃鸡周常提交任务时概率触发",cd:"无CD",rewards:["奇遇相关奖励"]},
+{name:"度人心",type:"大奇遇",prereqs:[
+{icon:"📊",label:"资历",value:"2.5万以上（实测7万也有）"},
+{icon:"⚔️",label:"阵营",value:"浩气盟或恶人谷均可触发"}
+],trigger:"交跑商/矿车/攻防/战场胜利结算时随机触发。恶人线：回恶人谷找丁丁→工坊谣言任务链；浩气线：南屏山找郭珠→伤药→血迹任务链。双方流程不同。",cd:"无CD（纯看脸）",rewards:["表情包·度人心"]},
+{name:"侠者成歌",type:"大奇遇",prereqs:[
+{icon:"📊",label:"资历",value:"1.5万以上（实测最低15760）"},
+{icon:"🤝",label:"师徒",value:"师徒活动（桃李值相关）"}
+],trigger:"师徒双方做师徒活动/开师徒情箱子/徒弟点赞时概率触发",cd:"无CD",rewards:["奇遇相关奖励"]},
+{name:"破巧言",type:"普通",prereqs:[
+{icon:"📜",label:"前置任务",value:"完成银霜口地图任务至'往九老洞'等"},
+{icon:"📢",label:"名望",value:"云从社等级1级"}
+],trigger:"银霜口地图，购买道具「引凤酿」后触发",cd:"无CD",rewards:["宠物·蛋黄"]},
+{name:"江湖录",type:"普通",prereqs:[
+{icon:"🐾",label:"宠物",value:"拥有小猪香香+蛤蟆小光"}
+],trigger:"扬州对话NPC苏拂衣，第四次对话后第五天继续找她，获得竹笛吹奏触发",cd:"无CD",rewards:["宠物·瓜皮"]},
+{name:"风花雪",type:"普通",prereqs:[
+{icon:"📜",label:"前置",value:"南诏段氏相关任务"}
+],trigger:"大理出云寨，NPC元五附近，听到喊话后前往孤峰互动光圈→段明燕→大理山庄→晚镇河滩找小猫",cd:"无CD",rewards:["宠物·蓝蓝（小猫）"]},
+{name:"一念间",type:"普通",prereqs:[
+{icon:"✅",label:"无特殊前置",value:"长安地图"}
+],trigger:"长安找NPC杨悦对话获得道具，可选药方路线（截元丹等材料）或小刀路线",cd:"无CD",rewards:["宠物·财财"]},
+{name:"瀛洲梦",type:"普通",prereqs:[
+{icon:"📍",label:"位置",value:"长安西市聚贤书院"}
+],trigger:"回答NPC孟乌问题，七天后收到信，蓬莱聚灵渊海边找落单少侠对话",cd:"无CD",rewards:["奇遇相关奖励"]},
+{name:"侠行囧途",type:"大奇遇",prereqs:[
+{icon:"✅",label:"无特殊前置",value:"等级满级即可"}
+],trigger:"千岛湖石林岛对话NPC卫载悠开启任务链",cd:"无CD",rewards:["任务链奖励"]},
+{name:"太行道",type:"普通",prereqs:[
+{icon:"📍",label:"位置",value:"霸刀鹰扬谷附近，携带寒泉岩"}
+],trigger:"携带寒泉岩与边澈对话触发",cd:"无CD",rewards:["宠物·阳阳"]},
+{name:"劝学记",type:"大奇遇",prereqs:[
+{icon:"📜",label:"成就",value:"东海五岛（蔷薇列岛、经首道源岛、侠客岛、洞天福地岛、鲲鹏岛、蓬莱岛）鸿鹄之志 + 龙泉府鸿鹄之志"},
+{icon:"📊",label:"资历",value:"1万以上"},
+{icon:"⭐",label:"等级",value:"满级"}
+],trigger:"在以上地区召唤宠物并使用宠物招式（三次）",cd:"无CD",rewards:["奇遇相关奖励"]},
+{name:"乱红鸾",type:"普通",prereqs:[
+{icon:"📜",label:"前置",value:"完成百溪地图任务"}
+],trigger:"百溪白水村对话NPC礼礼",cd:"无CD",rewards:["奇遇相关奖励"]},
+{name:"白日梦",type:"普通",prereqs:[
+{icon:"📊",label:"资历",value:"1万以上"},
+{icon:"📜",label:"成就",value:"完成「结庐江湖!五」成就"},
+{icon:"⭐",label:"等级",value:"满级"}
+],trigger:"在自家或他人床上睡一分钟即可触发",cd:"无CD",rewards:["奇遇相关奖励"]},
+{name:"2025新年奇遇",type:"普通",prereqs:[
+{icon:"🎁",label:"道具",value:"新春签到福运宝箱开出「灶神画像」"}
+],trigger:"右键灶神画像→敦煌城楼找康来儿→康无忧→搬年货→伊吾城晁自兴→交差完成",cd:"限时活动",rewards:["坐骑·蓝色小绵羊"]},
+{name:"方天水镜相关",type:"普通",prereqs:[
+{icon:"🪞",label:"道具",value:"需要「方天水镜」（奇遇签到活动获取）"}
+],trigger:"使用方天水镜选择奇遇（可选：少年行、茶馆奇缘、生死判、炼狱厨神、清风捕王、扶摇九天、天涯无归、护佑苍生、虎啸山林、乱世舞姬、雪山恩仇、平生心愿、故园风雨、惜往日等）",cd:"镜子有效期1年",rewards:["对应奇遇奖励"]}
+];
+
+const container=document.getElementById('cardContainer');
+const searchInput=document.getElementById('searchInput');
+const totalCount=document.getElementById('totalCount');
+totalCount.textContent=DATA.length;
+
+function renderCards(filter='all',keyword=''){
+container.innerHTML='';
+const kw=keyword.toLowerCase();
+let count=0;
+DATA.forEach((item,i)=>{
+const matchFilter=filter==='all'||item.type===filter;
+const matchSearch=!kw||item.name.toLowerCase().includes(kw)||item.prereqs.some(p=>p.value.toLowerCase().includes(kw)||p.label.includes(kw))||item.trigger.toLowerCase().includes(kw)||item.rewards.some(r=>r.toLowerCase().includes(kw))||item.type.includes(kw);
+if(!matchFilter||!matchSearch)return;
+count++;
+const prereqsHTML=item.prereqs.map(p=>`<div class="prereq-item"><span class="icon">${p.icon}</span><span class="label">${p.label}:</span><span class="value">${p.value}</span></div>`).join('');
+const rewardsHTML=item.rewards.map(r=>`<span class="reward-tag">🎁 ${r}</span>`).join('');
+const card=document.createElement('div');
+card.className='card';
+card.dataset.type=item.type;
+card.innerHTML=`
+<div class="card-header">
+<span class="card-title">${item.name}</span>
+<span class="badge badge-${item.type}">${item.type}</span>
+</div>
+<div class="prerequisites">${prereqsHTML}</div>
+<div class="card-detail" id="detail-${i}">
+<div class="trigger"><span class="label">🎯 触发方式：</span>${item.trigger}</div>
+${item.cd?`<div class="cd-info">⏱️ CD：${item.cd}</div>`:''}
+<div class="rewards">${rewardsHTML}</div>
+</div>
+<div class="expand-hint">点击展开详情 ▼</div>`;
+card.addEventListener('click',()=>{
+const detail=document.getElementById(`detail-${i}`);
+const hint=card.querySelector('.expand-hint');
+if(detail.classList.contains('show')){
+detail.classList.remove('show');
+hint.textContent='点击展开详情 ▼';
+}else{
+detail.classList.add('show');
+hint.textContent='收起详情 ▲';
+}
+});
+container.appendChild(card);
+});
+if(count===0){
+container.innerHTML='<div class="no-result"><div class="emoji">🔍</div>没找到匹配的奇遇，换个关键词试试？</div>';
+}
+}
+
+searchInput.addEventListener('input',()=>{
+const filter=document.querySelector('.filter-btn.active').dataset.filter;
+renderCards(filter,searchInput.value);
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+btn.addEventListener('click',()=>{
+document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+renderCards(btn.dataset.filter,searchInput.value);
+});
+});
+
+renderCards();
+</script>
+</body>
+</html>
